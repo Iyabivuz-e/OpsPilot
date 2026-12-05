@@ -11,6 +11,7 @@ class MessageResponse(BaseModel):
     
 class ConversationResponse(BaseModel):
     conversation_id: UUID
+    title: str
     messages: list[MessageResponse] = Field(default_factory=list)
     created_at: datetime
     updated_at: datetime

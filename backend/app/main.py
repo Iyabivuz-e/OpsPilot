@@ -17,6 +17,8 @@ from api.v1 import (
     customer_router,
     user_router,
     profile_router,
+    cases_router,
+    analytics_router,
     
 )
 from database.db import create_tables
@@ -86,6 +88,8 @@ app.include_router(chat_router)
 app.include_router(customer_router)
 app.include_router(user_router)
 app.include_router(profile_router)
+app.include_router(cases_router)
+app.include_router(analytics_router)
 
 
 @app.get("/health")

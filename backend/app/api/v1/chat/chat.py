@@ -159,10 +159,9 @@ async def handle_get_chats(
     """
     Generate a chat response based on the provided prompt.
     """
-    response = await get_conversations(current_user=current_user, db=db)
     
-    if not response:
-        raise HTTPException(
-            status_code=404, 
-            detail="No conversations found for the current user.")
-    return response
+    # if not response:
+    #     raise HTTPException(
+    #         status_code=404, 
+    #         detail="No conversations found for the current user.")
+    return await get_conversations(current_user=current_user, db=db)
