@@ -14,6 +14,10 @@ from models.models import (
     Payment,
     Refund,
     Return,
+    Case,
+    CaseStatus,
+    CasePriority,
+    CaseCategory,
 )
 
 from helpers.id_generator import generate_id_code
@@ -1310,6 +1314,446 @@ async def seed_orders(
     return orders
 
 
+
+# ============================================================
+# CASE SCENARIOS
+# ============================================================
+
+CASE_SCENARIOS = [
+    # --------------------------------------------------------
+    # ALICE MARTIN - 15 CASES
+    # --------------------------------------------------------
+
+    {
+        "title": "Charged twice for the same order",
+        "description": "Hi, I was charged 2 times for my order. Please fix this!",
+        "summary": "Customer reports a duplicate charge and wants one payment refunded.",
+        "category": CaseCategory.DUPLICATE_CHARGE,
+        "status": CaseStatus.NEW,
+        "priority": CasePriority.HIGH,
+        "customer_index": 0,
+        "order_index": 0,
+        "resolution": None,
+    },
+    {
+        "title": "Refund has not arrived",
+        "description": "I returned my item over a week ago and I still don't have my money back.",
+        "summary": "Customer is waiting for a refund after returning an item.",
+        "category": CaseCategory.REFUND,
+        "status": CaseStatus.INVESTIGATING,
+        "priority": CasePriority.MEDIUM,
+        "customer_index": 1,
+        "order_index": 4,
+        "resolution": None,
+    },
+    {
+        "title": "Cancel my recent order",
+        "description": "I accidentally ordered the wrong product. Can you cancel it?",
+        "summary": "Customer wants to cancel an order because they selected the wrong product.",
+        "category": CaseCategory.CANCELLATION,
+        "status": CaseStatus.NEW,
+        "priority": CasePriority.MEDIUM,
+        "customer_index": 2,
+        "order_index": 1,
+        "resolution": None,
+    },
+    {
+        "title": "Package is delayed",
+        "description": "My package was supposed to arrive three days ago. Where is it?",
+        "summary": "Customer reports a delayed delivery and requests a shipment update.",
+        "category": CaseCategory.DELIVERY,
+        "status": CaseStatus.INVESTIGATING,
+        "priority": CasePriority.HIGH,
+        "customer_index": 3,
+        "order_index": 2,
+        "resolution": None,
+    },
+    {
+        "title": "Request to return a product",
+        "description": "I changed my mind about this purchase. How do I return it?",
+        "summary": "Customer wants to initiate a return because they no longer want the product.",
+        "category": CaseCategory.RETURN,
+        "status": CaseStatus.WAITING_APPROVAL,
+        "priority": CasePriority.LOW,
+        "customer_index": 4,
+        "order_index": 9,
+        "resolution": None,
+    },
+    {
+        "title": "Received the wrong product",
+        "description": "I ordered a black jacket but received a completely different item.",
+        "summary": "Customer received an incorrect product and wants the correct item.",
+        "category": CaseCategory.RETURN,
+        "status": CaseStatus.RESOLVED,
+        "priority": CasePriority.HIGH,
+        "customer_index": 5,
+        "order_index": 10,
+        "resolution": "Replacement arranged for the customer.",
+    },
+    {
+        "title": "Payment failed but money was deducted",
+        "description": "Your website said payment failed, but the money has left my bank account.",
+        "summary": "Customer reports a failed payment attempt despite seeing a bank deduction.",
+        "category": CaseCategory.DUPLICATE_CHARGE,
+        "status": CaseStatus.INVESTIGATING,
+        "priority": CasePriority.URGENT,
+        "customer_index": 6,
+        "order_index": 2,
+        "resolution": None,
+    },
+    {
+        "title": "Order cancellation confirmation",
+        "description": "I cancelled my order but I haven't received any confirmation.",
+        "summary": "Customer wants confirmation that their cancellation was successfully processed.",
+        "category": CaseCategory.CANCELLATION,
+        "status": CaseStatus.NEW,
+        "priority": CasePriority.MEDIUM,
+        "customer_index": 7,
+        "order_index": 3,
+        "resolution": None,
+    },
+    {
+        "title": "Partial refund is incorrect",
+        "description": "I only received part of my refund. I was expecting the full amount.",
+        "summary": "Customer disputes a partial refund and believes the remaining amount is outstanding.",
+        "category": CaseCategory.REFUND,
+        "status": CaseStatus.WAITING_APPROVAL,
+        "priority": CasePriority.HIGH,
+        "customer_index": 8,
+        "order_index": 6,
+        "resolution": None,
+    },
+    {
+        "title": "Delivery address needs correction",
+        "description": "I entered the wrong delivery address. Can you help me change it?",
+        "summary": "Customer requests an address correction for an order that may still be in transit.",
+        "category": CaseCategory.DELIVERY,
+        "status": CaseStatus.NEW,
+        "priority": CasePriority.HIGH,
+        "customer_index": 9,
+        "order_index": 12,
+        "resolution": None,
+    },
+    {
+        "title": "Refund processed to wrong card",
+        "description": "The refund seems to have gone to a card I no longer use.",
+        "summary": "Customer is concerned that a refund was issued to an old payment card.",
+        "category": CaseCategory.REFUND,
+        "status": CaseStatus.INVESTIGATING,
+        "priority": CasePriority.MEDIUM,
+        "customer_index": 10,
+        "order_index": 5,
+        "resolution": None,
+    },
+    {
+        "title": "Product arrived damaged",
+        "description": "The item arrived with a cracked screen. This is unacceptable.",
+        "summary": "Customer received a damaged product and wants a replacement or refund.",
+        "category": CaseCategory.RETURN,
+        "status": CaseStatus.RESOLVED,
+        "priority": CasePriority.URGENT,
+        "customer_index": 11,
+        "order_index": 11,
+        "resolution": "Return approved and full refund completed.",
+    },
+    {
+        "title": "Order marked delivered but missing",
+        "description": "Tracking says delivered but nothing was at my door.",
+        "summary": "Customer cannot locate an order marked as delivered and requests an investigation.",
+        "category": CaseCategory.DELIVERY,
+        "status": CaseStatus.INVESTIGATING,
+        "priority": CasePriority.URGENT,
+        "customer_index": 12,
+        "order_index": 13,
+        "resolution": None,
+    },
+    {
+        "title": "Cancellation after dispatch",
+        "description": "I don't need this anymore. Can I still cancel it even though it shipped?",
+        "summary": "Customer wants to cancel an order that has already been dispatched.",
+        "category": CaseCategory.CANCELLATION,
+        "status": CaseStatus.WAITING_APPROVAL,
+        "priority": CasePriority.MEDIUM,
+        "customer_index": 13,
+        "order_index": 14,
+        "resolution": None,
+    },
+    {
+        "title": "Unexpected additional charge",
+        "description": "There is an extra charge on my statement that I don't recognize.",
+        "summary": "Customer disputes an unexpected transaction and requests payment verification.",
+        "category": CaseCategory.DUPLICATE_CHARGE,
+        "status": CaseStatus.CLOSED,
+        "priority": CasePriority.HIGH,
+        "customer_index": 14,
+        "order_index": 15,
+        "resolution": "Payment records reviewed and the additional charge was reversed.",
+    },
+
+    # --------------------------------------------------------
+    # MARCO ROSSI - 5 CASES
+    # --------------------------------------------------------
+
+    {
+        "title": "Refund request for cancelled order",
+        "description": "My order was cancelled but I was still charged. I need my money back.",
+        "summary": "Customer was charged for a cancelled order and requests a full refund.",
+        "category": CaseCategory.REFUND,
+        "status": CaseStatus.NEW,
+        "priority": CasePriority.HIGH,
+        "customer_index": 15,
+        "order_index": 3,
+        "resolution": None,
+    },
+    {
+        "title": "Two orders charged as one",
+        "description": "I placed one order but my bank statement shows two transactions.",
+        "summary": "Customer reports two transactions associated with a single order.",
+        "category": CaseCategory.DUPLICATE_CHARGE,
+        "status": CaseStatus.INVESTIGATING,
+        "priority": CasePriority.URGENT,
+        "customer_index": 16,
+        "order_index": 16,
+        "resolution": None,
+    },
+    {
+        "title": "Return approval taking too long",
+        "description": "I submitted a return request days ago and nobody has responded.",
+        "summary": "Customer is following up on a return request that has not yet been reviewed.",
+        "category": CaseCategory.RETURN,
+        "status": CaseStatus.WAITING_APPROVAL,
+        "priority": CasePriority.MEDIUM,
+        "customer_index": 17,
+        "order_index": 10,
+        "resolution": None,
+    },
+    {
+        "title": "Wrong delivery location",
+        "description": "The courier delivered my package to another building.",
+        "summary": "Customer reports that the courier delivered the package to an incorrect location.",
+        "category": CaseCategory.DELIVERY,
+        "status": CaseStatus.INVESTIGATING,
+        "priority": CasePriority.HIGH,
+        "customer_index": 18,
+        "order_index": 17,
+        "resolution": None,
+    },
+    {
+        "title": "Refund amount does not match",
+        "description": "I paid 399.99 but the refund I received is only 299.99. Why?",
+        "summary": "Customer disputes a refund amount that is lower than the original purchase amount.",
+        "category": CaseCategory.REFUND,
+        "status": CaseStatus.RESOLVED,
+        "priority": CasePriority.HIGH,
+        "customer_index": 19,
+        "order_index": 5,
+        "resolution": "Refund calculation reviewed and the outstanding balance was refunded.",
+    },
+
+    # --------------------------------------------------------
+    # SARAH CHEN - 10 CASES
+    # --------------------------------------------------------
+
+    {
+        "title": "Order not received",
+        "description": "It has been two weeks and my order still hasn't arrived.",
+        "summary": "Customer reports a significantly delayed order and requests delivery assistance.",
+        "category": CaseCategory.DELIVERY,
+        "status": CaseStatus.NEW,
+        "priority": CasePriority.HIGH,
+        "customer_index": 20,
+        "order_index": 18,
+        "resolution": None,
+    },
+    {
+        "title": "Request to cancel duplicate order",
+        "description": "I accidentally placed the same order twice. Please cancel one.",
+        "summary": "Customer accidentally submitted duplicate orders and wants one cancelled.",
+        "category": CaseCategory.CANCELLATION,
+        "status": CaseStatus.INVESTIGATING,
+        "priority": CasePriority.MEDIUM,
+        "customer_index": 21,
+        "order_index": 19,
+        "resolution": None,
+    },
+    {
+        "title": "Refund still processing",
+        "description": "My refund has been processing for days. Is something wrong?",
+        "summary": "Customer requests an update on a refund that remains in processing.",
+        "category": CaseCategory.REFUND,
+        "status": CaseStatus.WAITING_APPROVAL,
+        "priority": CasePriority.MEDIUM,
+        "customer_index": 22,
+        "order_index": 7,
+        "resolution": None,
+    },
+    {
+        "title": "Duplicate payment on checkout",
+        "description": "The checkout page froze and I tried again. Now I see two payments.",
+        "summary": "Customer may have been charged twice after retrying a frozen checkout session.",
+        "category": CaseCategory.DUPLICATE_CHARGE,
+        "status": CaseStatus.NEW,
+        "priority": CasePriority.URGENT,
+        "customer_index": 23,
+        "order_index": 20,
+        "resolution": None,
+    },
+    {
+        "title": "Return rejected unexpectedly",
+        "description": "My return was rejected but the product is still within the return period.",
+        "summary": "Customer disputes a rejected return request and asks for a review.",
+        "category": CaseCategory.RETURN,
+        "status": CaseStatus.INVESTIGATING,
+        "priority": CasePriority.HIGH,
+        "customer_index": 24,
+        "order_index": 21,
+        "resolution": None,
+    },
+    {
+        "title": "No tracking information",
+        "description": "I received an order confirmation but there is no tracking number.",
+        "summary": "Customer wants tracking information for an order without a tracking update.",
+        "category": CaseCategory.DELIVERY,
+        "status": CaseStatus.NEW,
+        "priority": CasePriority.LOW,
+        "customer_index": 25,
+        "order_index": 22,
+        "resolution": None,
+    },
+    {
+        "title": "Refund for defective product",
+        "description": "The product stopped working after one day. I want a refund.",
+        "summary": "Customer reports a defective product and requests a refund.",
+        "category": CaseCategory.REFUND,
+        "status": CaseStatus.RESOLVED,
+        "priority": CasePriority.HIGH,
+        "customer_index": 26,
+        "order_index": 11,
+        "resolution": "Defective product verified and refund completed.",
+    },
+    {
+        "title": "Order cancellation not reflected",
+        "description": "I cancelled yesterday but my account still shows processing.",
+        "summary": "Customer wants confirmation that their cancellation has taken effect.",
+        "category": CaseCategory.CANCELLATION,
+        "status": CaseStatus.WAITING_APPROVAL,
+        "priority": CasePriority.MEDIUM,
+        "customer_index": 27,
+        "order_index": 23,
+        "resolution": None,
+    },
+    {
+        "title": "Unrecognized transaction",
+        "description": "I don't recognize this payment from your company. Please investigate.",
+        "summary": "Customer disputes an unfamiliar transaction and requests payment investigation.",
+        "category": CaseCategory.DUPLICATE_CHARGE,
+        "status": CaseStatus.CLOSED,
+        "priority": CasePriority.URGENT,
+        "customer_index": None,
+        "order_index": None,
+        "resolution": "Transaction reviewed and no duplicate charge was found.",
+    },
+    {
+        "title": "Need help with an order",
+        "description": "Hello, I need help with an issue regarding a recent purchase.",
+        "summary": "Customer requests assistance with a purchase but has not provided enough details to identify the issue.",
+        "category": CaseCategory.OTHER,
+        "status": CaseStatus.NEW,
+        "priority": CasePriority.LOW,
+        "customer_index": None,
+        "order_index": None,
+        "resolution": None,
+    },
+]
+
+
+async def seed_cases(
+    session: AsyncSession,
+    users: list[User],
+    customers: list[Customer],
+    orders: list[Order],
+) -> list[Case]:
+
+    if len(users) < 3:
+        raise ValueError("At least 3 users are required to seed cases.")
+
+    cases = []
+
+    for index, scenario in enumerate(CASE_SCENARIOS):
+
+        # Exactly 15 for Alice, 5 for Marco, and 10 for Sarah.
+        if index < 15:
+            assigned_user = users[0]
+        elif index < 20:
+            assigned_user = users[1]
+        else:
+            assigned_user = users[2]
+
+        order = (
+            orders[scenario["order_index"]]
+            if scenario["order_index"] is not None
+            else None
+        )
+
+        if order:
+            customer = next(
+                (
+                    item for item in customers
+                    if item.id == order.customer_id
+                ),
+                None,
+            )
+        elif scenario["customer_index"] is not None:
+            customer = customers[scenario["customer_index"]]
+        else:
+            customer = None
+
+        created_at = random_datetime(90)
+        updated_at = min(
+            created_at + timedelta(days=random.randint(0, 5)),
+            now(),
+        )
+
+        closed_at = (
+            updated_at
+            if scenario["status"] in (
+                CaseStatus.RESOLVED,
+                CaseStatus.CLOSED,
+            )
+            else None
+        )
+
+        case = Case(
+            case_number=f"CASE-{10001 + index}",
+            customer_id=customer.id if customer else None,
+            order_id=order.id if order else None,
+            title=scenario["title"],
+            description=scenario["description"],
+            summary=scenario["summary"],
+            category=scenario["category"],
+            status=scenario["status"],
+            priority=scenario["priority"],
+            resolution=scenario["resolution"],
+            assigned_user_id=assigned_user.id,
+            created_at=created_at,
+            updated_at=updated_at,
+            closed_at=closed_at,
+        )
+
+        session.add(case)
+        cases.append(case)
+
+    await session.flush()
+
+    print(f"Created {len(cases)} cases")
+    print(f"  - {sum(1 for c in cases if c.assigned_user_id == users[0].id)} assigned to {users[0].name}")
+    print(f"  - {sum(1 for c in cases if c.assigned_user_id == users[1].id)} assigned to {users[1].name}")
+    print(f"  - {sum(1 for c in cases if c.assigned_user_id == users[2].id)} assigned to {users[2].name}")
+
+    return cases
+
+
+
 # ============================================================
 # REALISTIC RETURN SCENARIOS
 # ============================================================
@@ -1405,7 +1849,8 @@ async def seed_database():
             # ------------------------------------------------
 
             print("Removing existing data...")
-
+            
+            await session.execute(delete(Case))
             await session.execute(delete(Refund))
             await session.execute(delete(Return))
             await session.execute(delete(Payment))
@@ -1450,6 +1895,12 @@ async def seed_database():
                 session,
                 orders,
             )
+            cases = await seed_cases(
+                session,
+                users,
+                customers,
+                orders,
+            )
 
             # ------------------------------------------------
             # COMMIT
@@ -1466,6 +1917,7 @@ async def seed_database():
             print(f"Customers: {len(customers)}")
             print(f"Orders:    {len(orders)}")
             print(f"Returns:   {len(returns)}")
+            print(f"Cases:     {len(cases)}")
             print()
 
             print("Important scenarios included:")
@@ -1483,6 +1935,7 @@ async def seed_database():
             print("  - Completed returns")
             print("  - High-value orders")
             print("  - Multiple refunds")
+            print("  - Cases")
             print()
 
         except Exception:

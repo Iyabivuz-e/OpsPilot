@@ -1,45 +1,41 @@
 
-import Link from "next/link"
-import { Workflow } from "lucide-react"
-import { cn } from "@/lib/utils"
+"use client";
 
-type BrandProps = {
-  className?: string
-  iconClassName?: string
-  textClassName?: string
-  showDot?: boolean
+import Link from "next/link";
+import { cn } from "@/lib/utils";
+
+interface BrandProps {
+  className?: string;
+  linked?: boolean;
 }
 
 export function Brand({
   className,
-  iconClassName,
-  textClassName,
-  showDot = true,
+  linked = true,
 }: BrandProps) {
+  const content = (
+    <span className="inline-flex items-center gap-2.5">
+      <span className="font-semibold tracking-tight">
+        OpsPilot
+      </span>
+    </span>
+  );
+
+  if (!linked) {
+    return (
+      <div className={cn("inline-flex items-center gap-2.5", className)}>
+        {content}
+      </div>
+    );
+  }
+
   return (
     <Link
       href="/"
       aria-label="OpsPilot home"
       className={cn("inline-flex items-center gap-2.5", className)}
     >
-      {/* <span
-        className={cn(
-          "flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm",
-          iconClassName
-        )}
-      >
-        <Workflow size={19} strokeWidth={2.2} />
-      </span> */}
-
-      <span
-        className={cn(
-          "text-xl font-semibold tracking-tight text-foreground",
-          textClassName
-        )}
-      >
-        opspilot
-        {showDot && <span className="text-primary">.</span>}
-      </span>
+      {content}
     </Link>
-  )
+  );
 }

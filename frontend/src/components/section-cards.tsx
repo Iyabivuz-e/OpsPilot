@@ -42,7 +42,7 @@ function MetricCard({
         <div className="space-y-1">
           <CardDescription className="text-[13px] font-medium">{label}</CardDescription>
           <CardTitle className="text-3xl font-semibold tracking-tight tabular-nums">
-            {value.toLocaleString()}
+            {(value ?? 0).toLocaleString()}
           </CardTitle>
         </div>
         <div className={`rounded-xl p-2.5 ${iconTone}`}>
@@ -101,7 +101,7 @@ export function SectionCards() {
     <section className="space-y-4 px-4 lg:px-6" aria-label="Operational health">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div className="space-y-1">
-          <h2 className="text-lg font-semibold tracking-tight">Operational health</h2>
+          {/* <h2 className="text-lg font-semibold tracking-tight">Operational health</h2> */}
           <p className="text-sm text-muted-foreground">A live view of activity across your operations.</p>
         </div>
         <div className="flex items-center gap-1.5 text-xs text-muted-foreground">

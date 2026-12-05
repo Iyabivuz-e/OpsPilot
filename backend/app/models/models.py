@@ -1,5 +1,5 @@
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
-from sqlalchemy import String, ForeignKey, Numeric, DateTime, Computed, Index, Text
+from sqlalchemy import String, ForeignKey, Numeric, DateTime, Computed, Index, Text, Enum as SqlEnum
 from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Any
@@ -8,6 +8,7 @@ import uuid
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from pgvector.sqlalchemy import VECTOR
 from sqlalchemy.dialects.postgresql import TSVECTOR, ARRAY
+from sqlalchemy.sql import func
 
 class DocumentStatus(Enum):
     PROCESSING = "processing" ## under injestion and not ready to be used by the llms(like still doing the embeddings, etc)
@@ -23,9 +24,35 @@ class ChatStatus(Enum):
     PENDING = "pending"
     COMPLETED = "completed"
     FAILED = "failed"
+    
+
+class CaseStatus(str, Enum):
+    NEW = "NEW"
+    INVESTIGATING = "INVESTIGATING"
+    WAITING_APPROVAL = "WAITING_APPROVAL"
+    RESOLVED = "RESOLVED"
+    CLOSED = "CLOSED"
+
+
+class CasePriority(str, Enum):
+    LOW = "LOW"
+    MEDIUM = "MEDIUM"
+    HIGH = "HIGH"
+    URGENT = "URGENT"
+
+
+class CaseCategory(str, Enum):
+    DUPLICATE_CHARGE = "DUPLICATE_CHARGE"
+    REFUND = "REFUND"
+    CANCELLATION = "CANCELLATION"
+    RETURN = "RETURN"
+    DELIVERY = "DELIVERY"
+    OTHER = "OTHER"
+
 
 class Base(DeclarativeBase):
     pass
+
 
 
 # These are the internal employees who will actually use opspilot
@@ -238,17 +265,109 @@ class Refund(Base):
         return f"Refund(id={self.id!r}, refund={self.refund_id!r},order={self.order_id!r}, payment={self.payment_id!r}, amount={self.amount!r}, status={self.status!r}, created-at={self.created_at!r}, updated-at={self.updated_at!r})"
 
 
+
 class Case(Base):
     __tablename__ = "cases"
 
-    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+    )
 
-    assigned_user_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id"),
+    case_number: Mapped[str] = mapped_column(
+        String(20),
+        unique=True,
+        nullable=False,
+        index=True,
+    )
+
+    customer_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("customers.id"),
         nullable=True,
     )
 
-    assigned_user: Mapped["User | None"] = relationship(back_populates="cases")
+    order_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("orders.id"),
+        nullable=True,
+    )
+
+    title: Mapped[str] = mapped_column(
+        String(255),
+        nullable=False,
+    )
+
+    # Original customer message. Never overwrite this.
+    description: Mapped[str] = mapped_column(
+        Text,
+        nullable=False,
+    )
+
+    # AI-written interpretation of the customer's request.
+    summary: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+
+    category: Mapped[CaseCategory] = mapped_column(
+        SqlEnum(CaseCategory, name="case_category", native_enum=False),
+        nullable=False,
+        default=CaseCategory.OTHER,
+    )
+
+    status: Mapped[CaseStatus] = mapped_column(
+        SqlEnum(CaseStatus, name="case_status", native_enum=False),
+        nullable=False,
+        default=CaseStatus.NEW,
+        index=True,
+    )
+
+    priority: Mapped[CasePriority] = mapped_column(
+        SqlEnum(CasePriority, name="case_priority", native_enum=False),
+        nullable=False,
+        default=CasePriority.MEDIUM,
+        index=True,
+    )
+
+    resolution: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+
+    assigned_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id"),
+        nullable=True,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
+
+    closed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
+    customer: Mapped["Customer | None"] = relationship()
+
+    order: Mapped["Order | None"] = relationship()
+
+    assigned_user: Mapped["User | None"] = relationship(
+        back_populates="cases",
+    )
+
 
 
 class AgentAction(Base):

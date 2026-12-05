@@ -102,7 +102,8 @@ export function AppSidebar(
               <span className="text-lg font-semibold tracking-tight">
                 opspilot<span className="text-primary">.</span>
               </span> */}
-              <Brand />
+              <Brand linked={false} />
+              
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

@@ -43,7 +43,7 @@ function CaseMetric({
 
       <CardContent>
         <p className="text-3xl font-semibold tracking-tight tabular-nums">
-          {value.toLocaleString()}
+          {(value ?? 0).toLocaleString()}
         </p>
       </CardContent>
     </Card>

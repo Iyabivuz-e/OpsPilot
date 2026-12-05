@@ -10,6 +10,6 @@ export type DashboardSummary = {
 }
 
 export async function getDashboardSummary() {
-  const response = await api.get<DashboardSummary>("/api/v1/dashboard/summary")
+  const response = await api.get<DashboardSummary>("/api/v1/analytics/summary")
   return response.data
 }
