@@ -14,39 +14,41 @@ async def create_refund():
     pass
 
 
-# Get all refunds for the specified customer
-async def get_refunds_for_customer(
-    customer_id: UUID,
-    db: AsyncSession = Depends(get_db),
-    offset: int = 0,
-    limit: int = 10,
-) -> list[Refund]:
-    """
-    Get all refunds for the specified customer.
-    """
+# # Get all refunds for the specified customer
+# async def get_refunds_for_customer(
+#     order_id: UUID,
+#     db: AsyncSession,
+#     offset: int = 0,
+#     limit: int = 10,
+# ) -> list[Refund]:
+#     """
+#     Get all refunds for the specified customer.
+#     """
     
-    try:
-        refunds = select(Refund).where(
-            Refund.customer_id == customer_id
-            ).offset(offset).limit(limit)
+#     try:
+#         refunds = select(Refund).where(
+#             Refund.order_id == order_id
+#             ).offset(offset).limit(limit)
         
-        refunds = await db.execute(refunds)
-        refunds = refunds.scalars().all()
+#         refunds = await db.execute(refunds)
+#         refunds = refunds.scalars().all()
 
-        if not refunds:
-            raise HTTPException(status_code=404, detail="No refunds found for this customer")  
+#         if not refunds:
+#             raise HTTPException(status_code=404, detail="No refunds found for this customer")  
         
-        return refunds
+#         return refunds
     
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+#     except Exception:
+#         raise 
+#     except Exception as e:
+#         raise HTTPException(status_code=500, detail=str(e))
 
 
 # Get the refund by order ID for the specified customer
 async def get_refund_by_order_id(
     order_id: UUID,
-    customer_id: UUID,
-    db: AsyncSession = Depends(get_db),
+    # customer_id: UUID,
+    db: AsyncSession,
 ) -> Refund:
     """
     Get a specific refund by order ID for the current customer.
@@ -55,17 +57,19 @@ async def get_refund_by_order_id(
     try:
         stmt = select(Refund).where(
             Refund.order_id == order_id,
-            Refund.customer_id == customer_id
-        ).first()
+            # Refund.customer_id == customer_id
+        )
 
         refund = await db.execute(stmt)
-        refund = refund.scalar_one_or_none()
+        refund = refund.scalars().all()
         
         if not refund:
             raise HTTPException(status_code=404, detail="Refund for this order not found")
 
         return refund
     
+    except Exception:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
     

@@ -10,7 +10,7 @@ from sqlalchemy import select
 # Get all payments for the specified customer
 async def get_customer_payments(
     customer_id: UUID,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession,
     offset: int = 0,
     limit: int = 10,
 ) -> list[Payment]:
@@ -33,7 +33,8 @@ async def get_customer_payments(
             raise HTTPException(status_code=404, detail="No payments found for this customer")  
                 
         return payments
-    
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -41,9 +42,9 @@ async def get_customer_payments(
 
 # Get the payment by order ID for the specified customer    
 async def get_payment_for_order(
-    order_id: UUID,
+    order_id: str,
     customer_id: UUID,
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession,
 ) -> Payment:
     
     """Get a specific order by ID for the current customer."""
@@ -64,5 +65,7 @@ async def get_payment_for_order(
 
         return order_payment
     
+    except Exception:
+        raise 
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
