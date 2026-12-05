@@ -7,7 +7,8 @@ from services.chat.conversation import (
     create_conversation,
     get_conversations, 
     get_conversation, 
-    get_conversation_history
+    get_conversation_history,
+    save_message
 )
 from models.models import Customer
 from helpers.current_logged import get_current_user
@@ -49,26 +50,73 @@ async def stream_chat_response(
             user_id=current_user,
             db=db)
         
-    # Get the history conversation of the current user.    
+    # Get the history conversation of the current user and save the incoming user message   
     conversation_history = await get_conversation_history(
         conversation_id=conv.id, 
         db=db
     )
+    await save_message(
+        conversation_id=conv.id,
+        role="user",
+        content=payload.message,
+        db=db
+    )
     
+    conversation_history = [
+        {"role": message.role, "content": message.content}
+        for message in conversation_history
+    ]
     print(f"Conversation history: {conversation_history}")
     
     # Return a streaming response
+    # return StreamingResponse(
+    #     generate_answers(
+    #         query=payload.message, 
+    #         conversation_history=conversation_history, 
+    #         db=db
+    #     ),
+    #     media_type="text/event-stream",
+    #     headers={
+    #         "X-Conversation-ID": str(conv.id),
+    #     },
+    # ),
+    async def stream_and_save():
+        answer_parts = []
+
+        try:
+            async for event in generate_answers(
+                query=payload.message,
+                conversation_history=conversation_history,
+                db=db,
+            ):
+                # `generate_answers` emits SSE strings like "data: token\n\n".
+                # Keep only answer text, not the [DONE] marker.
+                if event.startswith("data: ") and event.strip() != "data: [DONE]":
+                    answer_parts.append(event[len("data: "):].strip())
+
+                yield event
+
+            answer = "".join(answer_parts)
+
+            if answer:
+                await save_message(
+                    conversation_id=conv.id,
+                    role="assistant",
+                    content=answer,
+                    db=db,
+                )
+
+        except Exception:
+            await db.rollback()
+            raise
+        
     return StreamingResponse(
-        generate_answers(
-            query=payload.message, 
-            conversation_history=conversation_history, 
-            db=db
-        ),
+        stream_and_save(),
         media_type="text/event-stream",
         headers={
             "X-Conversation-ID": str(conv.id),
         },
-    ),
+    )
     
 
 ## Create a conversation

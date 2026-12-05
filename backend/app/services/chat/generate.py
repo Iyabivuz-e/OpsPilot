@@ -21,7 +21,7 @@ async def generate_answers(
     prompt = construct_prompt(retrieve, conversation_history)
     # 3. Call the LLM
     
-    client = Groq(api_key=settings.LLM_API_KEY,)
+    client = Groq(api_key=settings.LLM_API_KEY.get_secret_value())
     
     try:
         completions = client.chat.completions.create(
@@ -35,10 +35,11 @@ async def generate_answers(
         for chunk in completions:
             if chunk.choices and chunk.choices[0].delta.content:
                 
-                token = yield chunk.choices[0].delta.content
+                token = chunk.choices[0].delta.content
                 
                 # This will help for SSE streaming
-                yield f"data: {token}\n\n"
+                if token:
+                    yield f"data: {token}\n\n"
                 
                 await asyncio.sleep(0) 
                 

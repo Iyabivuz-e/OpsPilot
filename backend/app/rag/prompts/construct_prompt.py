@@ -1,4 +1,5 @@
-def construct_prompt(retrieved_docs, conversation_history):
+def construct_prompt(retrieved_docs, conversation_history: list[dict[str, str]]):
+    
     formatted_docs = "\n\n".join(
         f"Document {i + 1}:\n{doc}"
         for i, doc in enumerate(retrieved_docs)

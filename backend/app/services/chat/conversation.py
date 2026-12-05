@@ -1,8 +1,10 @@
+from datetime import datetime, timezone
+
 from fastapi import Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from database.db import get_db
 from schemas.chat.conversation import ConversationResponse, MessageResponse
-from models.models import Conversation, Message, Customer
+from models.models import Conversation, Message, Customer, ChatStatus
 from uuid import UUID
 from helpers.current_logged import get_current_user
 from sqlalchemy import select
@@ -129,6 +131,29 @@ async def get_conversation_history(conversation_id: UUID, db: AsyncSession = Dep
     
     messages = results.scalars().all()
     
-    return messages
+    return {
+       { "role": message.role, "content": message.content}
+        for message in messages    
+    }
 
 
+
+
+async def save_message(
+    *,
+    conversation_id: UUID,
+    role: str,
+    content: str,
+    db: AsyncSession,
+    status: str = ChatStatus.COMPLETED.value,
+) -> Message:
+    message = Message(
+        conversation_id=conversation_id,
+        role=role,
+        content=content,
+        status=status,
+    )
+    db.add(message)
+    await db.commit()
+    await db.refresh(message)
+    return message

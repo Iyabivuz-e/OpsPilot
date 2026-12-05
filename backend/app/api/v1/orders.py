@@ -22,7 +22,7 @@ async def handle_get_orders(
 @router.get("/{customer_id}/{order_id}", response_model=OrderResponse)
 async def handle_get_order(
     customer_id: UUID, 
-    order_id: UUID, 
+    order_id: str, 
     db: AsyncSession = Depends(get_db)):
     return await get_order_by_id(order_id=order_id, customer_id=customer_id, db=db)
 

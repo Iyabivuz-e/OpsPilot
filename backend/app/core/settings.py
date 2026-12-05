@@ -27,6 +27,10 @@ class Settings(BaseSettings):
     JWT_SECRET: str = "mysecret_change_me_please"
     JWT_ALGORITHM: str = "HS256"
     
+    # models
+    LLM_API_KEY: SecretStr
+    LLM_MODEL: str = "openai/gpt-oss-120b"
+    
     #Files upload
     FILESIZE: str = "100MB"
     UPLOAD_PATH: str = "/Users/dieudonne/Developer/BIP/OpsPilot/OpsPilot/cortora_docs/uploads"

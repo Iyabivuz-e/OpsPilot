@@ -44,14 +44,14 @@ async def hybrid_search(
     ## Similarity search with embeddings
     vector_hits = (
             base.order_by(
-            Chunk.embedding.cosine_distance(embedding_fn(query)).asc()
+            Chunk.embedding.cosine_distance(embedding_fn.embed(query)).asc()
         ).limit(candidates)
     )
     
     ## Keyword search with tsvector
     tsquery = func.websearch_to_tsquery('english', query)
     keyword_hits = (
-            base.order_by(
+            base.where(
                 Chunk.tsv.op('@@')(tsquery)
         ).order_by(
             func.ts_rank_cd(Chunk.tsv, tsquery).desc()

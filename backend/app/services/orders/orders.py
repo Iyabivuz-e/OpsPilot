@@ -39,7 +39,7 @@ async def get_orders(
 
 # Get the order by ID for the current cusotomer    
 async def get_order_by_id(
-    order_id: UUID,
+    order_id: str,
     customer_id: UUID,
     db: AsyncSession
 ) -> Order:
@@ -51,7 +51,7 @@ async def get_order_by_id(
 
     try:
         stmt = select(Order).where(
-            Order.id == order_id,
+            Order.order_id == order_id,
             Order.customer_id == customer_id
         )
         
