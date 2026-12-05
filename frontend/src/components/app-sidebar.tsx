@@ -27,7 +27,7 @@ import { usePathname } from "next/navigation"
 const data: {
   user: { name: string; email: string; avatar: string }
   navMain: NavMainItem[]
-  chats: ChatNavItem[]
+  assistant: ChatNavItem[]
 } = {
   user: {
     name: "shadcn",
@@ -51,7 +51,7 @@ const data: {
       icon: <ChartBarIcon />,
     },
   ],
-  chats: [
+  assistant: [
     { id: "1", name: "Chat 1" },
     { id: "2", name: "Chat 2" },
   ],
@@ -84,7 +84,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
       <SidebarContent>
         <NavMain items={data.navMain} />
-        <NavDocuments items={data.chats} />
+        <NavDocuments items={data.assistant} />
       </SidebarContent>
 
       <SidebarFooter>

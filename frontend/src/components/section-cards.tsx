@@ -1,111 +1,161 @@
 "use client"
 
-import { Badge } from "@/components/ui/badge"
+import { useQuery } from "@tanstack/react-query"
 import {
-  Card,
-  CardAction,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import { TrendingUpIcon, TrendingDownIcon } from "lucide-react"
+  Activity,
+  AlertTriangle,
+  ArrowUpRight,
+  Boxes,
+  CheckCircle2,
+  Clock3,
+  RefreshCw,
+  type LucideIcon,
+} from "lucide-react"
+
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Button } from "@/components/ui/button"
+import { getDashboardSummary } from "@/lib/api/dashboard"
+
+function MetricCard({
+  label,
+  value,
+  description,
+  icon: Icon,
+  tone = "default",
+}: {
+  label: string
+  value: number
+  description: string
+  icon: LucideIcon
+  tone?: "default" | "warning" | "success"
+}) {
+  const iconTone = {
+    default: "bg-muted text-muted-foreground",
+    warning: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+    success: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+  }[tone]
+
+  return (
+    <Card className="rounded-2xl border-border/70 bg-card shadow-none transition-colors hover:border-border">
+      <CardHeader className="flex items-start justify-between space-y-0 pb-3">
+        <div className="space-y-1">
+          <CardDescription className="text-[13px] font-medium">{label}</CardDescription>
+          <CardTitle className="text-3xl font-semibold tracking-tight tabular-nums">
+            {value.toLocaleString()}
+          </CardTitle>
+        </div>
+        <div className={`rounded-xl p-2.5 ${iconTone}`}>
+          <Icon className="size-[18px]" />
+        </div>
+      </CardHeader>
+      <CardContent>
+        <p className="text-xs leading-relaxed text-muted-foreground">{description}</p>
+      </CardContent>
+    </Card>
+  )
+}
 
 export function SectionCards() {
+  const { data, isPending, isError, refetch, isFetching } = useQuery({
+    queryKey: ["dashboard", "summary"],
+    queryFn: getDashboardSummary,
+    refetchInterval: 60_000,
+  })
+
+  if (isPending) {
+    return (
+      <div className="grid grid-cols-1 gap-4 px-4 sm:grid-cols-2 lg:px-6 2xl:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, index) => (
+          <Card key={index} className="rounded-2xl shadow-none">
+            <CardHeader className="space-y-3">
+              <Skeleton className="h-4 w-28" />
+              <Skeleton className="h-9 w-20" />
+            </CardHeader>
+            <CardContent><Skeleton className="h-3 w-36" /></CardContent>
+          </Card>
+        ))}
+      </div>
+    )
+  }
+
+  if (isError || !data) {
+    return (
+      <div className="mx-4 flex flex-col items-start gap-3 rounded-2xl border border-destructive/20 bg-destructive/5 p-5 lg:mx-6">
+        <div className="flex items-center gap-2 text-sm font-medium">
+          <AlertTriangle className="size-4 text-destructive" />
+          Operational metrics couldn't be loaded
+        </div>
+        <p className="text-sm text-muted-foreground">
+          Check that you're signed in and the OpsPilot API is available, then try again.
+        </p>
+        <Button size="sm" variant="outline" onClick={() => refetch()} disabled={isFetching}>
+          <RefreshCw className={`mr-2 size-3.5 ${isFetching ? "animate-spin" : ""}`} />
+          Try again
+        </Button>
+      </div>
+    )
+  }
+
   return (
-    <div className="grid grid-cols-1 gap-4 px-4 *:data-[slot=card]:bg-linear-to-t *:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card *:data-[slot=card]:shadow-xs lg:px-6 @xl/main:grid-cols-2 @5xl/main:grid-cols-4 dark:*:data-[slot=card]:bg-card">
-      <Card className="@container/card">
-        <CardHeader>
-          <CardDescription>Total Revenue</CardDescription>
-          <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
-            $1,250.00
-          </CardTitle>
-          <CardAction>
-            <Badge variant="outline">
-              <TrendingUpIcon
-              />
-              +12.5%
-            </Badge>
-          </CardAction>
-        </CardHeader>
-        <CardFooter className="flex-col items-start gap-1.5 text-sm">
-          <div className="line-clamp-1 flex gap-2 font-medium">
-            Trending up this month{" "}
-            <TrendingUpIcon className="size-4" />
+    <section className="space-y-4 px-4 lg:px-6" aria-label="Operational health">
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div className="space-y-1">
+          <h2 className="text-lg font-semibold tracking-tight">Operational health</h2>
+          <p className="text-sm text-muted-foreground">A live view of activity across your operations.</p>
+        </div>
+        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <span className="size-1.5 rounded-full bg-emerald-500" />
+          Updates every minute
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-4">
+        <MetricCard
+          label="Active orders"
+          value={data.active_orders}
+          description="Orders not yet delivered, cancelled or returned"
+          icon={Boxes}
+        />
+        <MetricCard
+          label="Pending refunds"
+          value={data.pending_refunds}
+          description="Refund requests awaiting processing or completion"
+          icon={Clock3}
+          tone={data.pending_refunds > 0 ? "warning" : "success"}
+        />
+        <MetricCard
+          label="Delivered today"
+          value={data.delivered_today}
+          description="Orders marked as delivered since midnight UTC"
+          icon={CheckCircle2}
+          tone="success"
+        />
+        <MetricCard
+          label="Agent actions today"
+          value={data.agent_actions_today}
+          description="Actions recorded by OpsPilot since midnight UTC"
+          icon={Activity}
+        />
+      </div>
+
+      {data.failed_payments > 0 && (
+        <div className="flex items-center gap-3 rounded-xl border border-amber-500/25 bg-amber-500/5 px-4 py-3">
+          <div className="rounded-lg bg-amber-500/10 p-2 text-amber-600 dark:text-amber-400">
+            <AlertTriangle className="size-4" />
           </div>
-          <div className="text-muted-foreground">
-            Visitors for the last 6 months
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-medium">Payment issues need attention</p>
+            <p className="text-xs text-muted-foreground">
+              {data.failed_payments.toLocaleString()} failed or duplicate payment records found.
+            </p>
           </div>
-        </CardFooter>
-      </Card>
-      <Card className="@container/card">
-        <CardHeader>
-          <CardDescription>New Customers</CardDescription>
-          <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
-            1,234
-          </CardTitle>
-          <CardAction>
-            <Badge variant="outline">
-              <TrendingDownIcon
-              />
-              -20%
-            </Badge>
-          </CardAction>
-        </CardHeader>
-        <CardFooter className="flex-col items-start gap-1.5 text-sm">
-          <div className="line-clamp-1 flex gap-2 font-medium">
-            Down 20% this period{" "}
-            <TrendingDownIcon className="size-4" />
-          </div>
-          <div className="text-muted-foreground">
-            Acquisition needs attention
-          </div>
-        </CardFooter>
-      </Card>
-      <Card className="@container/card">
-        <CardHeader>
-          <CardDescription>Active Accounts</CardDescription>
-          <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
-            45,678
-          </CardTitle>
-          <CardAction>
-            <Badge variant="outline">
-              <TrendingUpIcon
-              />
-              +12.5%
-            </Badge>
-          </CardAction>
-        </CardHeader>
-        <CardFooter className="flex-col items-start gap-1.5 text-sm">
-          <div className="line-clamp-1 flex gap-2 font-medium">
-            Strong user retention{" "}
-            <TrendingUpIcon className="size-4" />
-          </div>
-          <div className="text-muted-foreground">Engagement exceed targets</div>
-        </CardFooter>
-      </Card>
-      <Card className="@container/card">
-        <CardHeader>
-          <CardDescription>Growth Rate</CardDescription>
-          <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
-            4.5%
-          </CardTitle>
-          <CardAction>
-            <Badge variant="outline">
-              <TrendingUpIcon
-              />
-              +4.5%
-            </Badge>
-          </CardAction>
-        </CardHeader>
-        <CardFooter className="flex-col items-start gap-1.5 text-sm">
-          <div className="line-clamp-1 flex gap-2 font-medium">
-            Steady performance increase{" "}
-            <TrendingUpIcon className="size-4" />
-          </div>
-          <div className="text-muted-foreground">Meets growth projections</div>
-        </CardFooter>
-      </Card>
-    </div>
+          <ArrowUpRight className="size-4 shrink-0 text-muted-foreground" />
+        </div>
+      )}
+      <p className="text-right text-[11px] text-muted-foreground">
+        Last refreshed {new Date(data.as_of).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+      </p>
+    </section>
   )
 }

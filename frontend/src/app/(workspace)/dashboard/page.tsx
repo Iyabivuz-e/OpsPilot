@@ -1,14 +1,17 @@
-// src/app/(workspace)/dashboard/page.tsx
 import { SectionCards } from "@/components/section-cards"
 
 export default function DashboardPage() {
   return (
-    <div className="flex flex-1 flex-col">
-      <div className="@container/main flex flex-1 flex-col gap-2">
-        <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6">
-          <SectionCards />
+    <main className="flex flex-1 flex-col py-5 md:py-7">
+      <div className="mx-auto w-full max-w-[1600px] space-y-7">
+        <div className="space-y-1 px-4 lg:px-6">
+          <h1 className="text-2xl font-semibold tracking-tight">Good to see you.</h1>
+          <p className="text-sm text-muted-foreground">
+            Here's what's happening across your operations.
+          </p>
         </div>
+        <SectionCards />
       </div>
-    </div>
+    </main>
   )
 }
