@@ -131,10 +131,10 @@ async def get_conversation_history(conversation_id: UUID, db: AsyncSession = Dep
     
     messages = results.scalars().all()
     
-    return {
+    return [
        { "role": message.role, "content": message.content}
         for message in messages    
-    }
+    ]
 
 
 

@@ -10,11 +10,13 @@ from services.chat.conversation import (
     get_conversation_history,
     save_message
 )
-from models.models import Customer
+from models.models import Customer, User
 from helpers.current_logged import get_current_user
 from schemas.chat.conversation import ChatRequest
 from models.models import Conversation
-1
+import json
+from fastapi.encoders import jsonable_encoder
+import asyncio
 
 router = APIRouter(prefix="/api/v1/chat", tags=["chat"])
 
@@ -62,10 +64,9 @@ async def stream_chat_response(
         db=db
     )
     
-    conversation_history = [
-        {"role": message.role, "content": message.content}
-        for message in conversation_history
-    ]
+    for message in conversation_history:
+        conversation_history =  {"role": message.role, "content": message.content} 
+        
     print(f"Conversation history: {conversation_history}")
     
     # Return a streaming response
@@ -84,17 +85,16 @@ async def stream_chat_response(
         answer_parts = []
 
         try:
-            async for event in generate_answers(
+            async for token in generate_answers(
                 query=payload.message,
                 conversation_history=conversation_history,
                 db=db,
             ):
-                # `generate_answers` emits SSE strings like "data: token\n\n".
-                # Keep only answer text, not the [DONE] marker.
-                if event.startswith("data: ") and event.strip() != "data: [DONE]":
-                    answer_parts.append(event[len("data: "):].strip())
-
-                yield event
+                answer_parts.append(token)
+                yield (
+                    f"event: token\n"
+                    f"data: {json.dumps({'token': token})}\n\n"
+                )
 
             answer = "".join(answer_parts)
 
@@ -106,9 +106,19 @@ async def stream_chat_response(
                     db=db,
                 )
 
-        except Exception:
+            yield f"event: done\ndata: {json.dumps({'conversation_id': str(conv.id)})}\n\n"
+
+        except asyncio.CancelledError:
+            # Client disconnected. Do not mark an incomplete answer as complete.
             await db.rollback()
             raise
+
+        except Exception:
+            await db.rollback()
+            error_payload = {
+                "message": "The assistant could not complete this response."
+            }
+            yield f"event: error\ndata: {json.dumps(error_payload)}\n\n"
         
     return StreamingResponse(
         stream_and_save(),
@@ -122,7 +132,7 @@ async def stream_chat_response(
 ## Create a conversation
 @router.post("/", status_code=201)
 async def chat(
-    current_user: Customer = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     """
@@ -143,7 +153,7 @@ async def chat(
 # Get all chats for the current user
 @router.get("/chats", status_code=200)
 async def handle_get_chats(
-    current_user: Customer = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     """

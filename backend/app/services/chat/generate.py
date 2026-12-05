@@ -12,7 +12,7 @@ import asyncio
 async def generate_answers(
     query: str,
     conversation_history: list[dict],
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession,
 ):
     embedding_model = Embedding(settings.EMBEDDINGS_MODEL)
     # 1. Retrieve relevant documents

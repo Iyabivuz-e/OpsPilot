@@ -43,7 +43,6 @@ class User(Base):
         return f"User(id={self.id!r}, name={self.name!r}, email={self.email!r}, role={self.role!r})"
 
 
-# these are the customers of the company that will use opspilot
 # We are creating them for testing purposes
 class Customer(Base):
     __tablename__ = "customers"
