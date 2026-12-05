@@ -1,17 +1,24 @@
+
 "use client"
 
 import * as React from "react"
 import Link from "next/link"
+import { usePathname } from "next/navigation"
+import { useQuery } from "@tanstack/react-query"
+
 import {
-  ChartBarIcon,
-  CommandIcon,
-  FolderIcon,
-  LayoutDashboardIcon,
+  Activity,
+  BriefcaseBusiness,
+  ChartNoAxesCombined,
+  LayoutDashboard,
+  MessageSquare,
+  Workflow,
 } from "lucide-react"
 
-import { NavDocuments, type ChatNavItem } from "@/components/nav-documents"
-import { NavMain, type NavMainItem } from "@/components/nav-main"
+import { NavDocuments } from "@/components/nav-documents"
+import { NavMain } from "@/components/nav-main"
 import { NavUser } from "@/components/nav-user"
+
 import {
   Sidebar,
   SidebarContent,
@@ -22,73 +29,103 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
-import { usePathname } from "next/navigation"
 
-const data: {
-  user: { name: string; email: string; avatar: string }
-  navMain: NavMainItem[]
-  assistant: ChatNavItem[]
-} = {
-  user: {
-    name: "shadcn",
-    email: "m@example.com",
-    avatar: "/avatars/shadcn.jpg",
+import {
+  getConversations,
+  getCurrentUser,
+} from "@/lib/api/workspace"
+import { Brand } from "./brand"
+
+const navigation = [
+  {
+    title: "Overview",
+    url: "/dashboard",
+    icon: <LayoutDashboard />,
   },
-  navMain: [
-    {
-      title: "Dashboard",
-      url: "/dashboard",
-      icon: <LayoutDashboardIcon />,
-    },
-    {
-      title: "Cases",
-      url: "/cases",
-      icon: <FolderIcon />,
-    },
-    {
-      title: "Analytics",
-      url: "/analytics",
-      icon: <ChartBarIcon />,
-    },
-  ],
-  assistant: [
-    { id: "1", name: "Chat 1" },
-    { id: "2", name: "Chat 2" },
-  ],
-}
+  {
+    title: "Cases",
+    url: "/cases",
+    icon: <BriefcaseBusiness />,
+  },
+  {
+    title: "Analytics",
+    url: "/analytics",
+    icon: <ChartNoAxesCombined />,
+  },
+  {
+    title: "Assistant",
+    url: "/chat",
+    icon: <MessageSquare />,
+  },
+]
 
-export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
-
-   const pathname = usePathname()
+export function AppSidebar(
+  props: React.ComponentProps<typeof Sidebar>
+) {
+  const pathname = usePathname()
   const { setOpenMobile } = useSidebar()
-  // Close the mobile sidebar sheet whenever the route changes
+
+  const userQuery = useQuery({
+    queryKey: ["profile", "me"],
+    queryFn: getCurrentUser,
+  })
+
+  const conversationsQuery = useQuery({
+    queryKey: ["workspace", "conversations"],
+    queryFn: getConversations,
+  })
+
   React.useEffect(() => {
     setOpenMobile(false)
   }, [pathname, setOpenMobile])
 
+  const user = userQuery.data
+
+  const chats = (conversationsQuery.data ?? []).map((chat) => ({
+    id: chat.conversation_id,
+    name: chat.title || "New conversation",
+  }))
+
   return (
     <Sidebar collapsible="offcanvas" {...props}>
-      <SidebarHeader>
+      <SidebarHeader className="px-3 py-4">
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
-              className="data-[slot=sidebar-menu-button]:p-1.5!"
               render={<Link href="/dashboard" />}
+              className="h-11 px-2"
             >
-              <CommandIcon className="size-5!" />
-              <span className="text-base font-semibold">OpsPilot.</span>
+              {/* <span className="flex size-8 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+                <Workflow className="size-4.5" />
+              </span>
+
+              <span className="text-lg font-semibold tracking-tight">
+                opspilot<span className="text-primary">.</span>
+              </span> */}
+              <Brand />
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
 
-      <SidebarContent>
-        <NavMain items={data.navMain} />
-        <NavDocuments items={data.assistant} />
+      <SidebarContent className="px-2">
+        <NavMain items={navigation} />
+
+        <NavDocuments items={chats} />
       </SidebarContent>
 
-      <SidebarFooter>
-        <NavUser user={data.user} />
+      <SidebarFooter className="border-t border-sidebar-border p-3">
+        {userQuery.isPending ? (
+          <div className="h-12 animate-pulse rounded-lg bg-muted" />
+        ) : user ? (
+          <NavUser
+            user={{
+              name: user.name,
+              email: user.email,
+              avatar: "",
+            }}
+          />
+        ) : null}
       </SidebarFooter>
     </Sidebar>
   )

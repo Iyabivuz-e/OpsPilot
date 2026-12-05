@@ -37,7 +37,7 @@ export function NavDocuments({ items }: { items: ChatNavItem[] }) {
 
   return (
     <SidebarGroup className="group-data-[collapsible=icon]:hidden">
-      <SidebarGroupLabel>Chats</SidebarGroupLabel>
+      <SidebarGroupLabel>Recent Chats</SidebarGroupLabel>
 
       {/* "+" button in the Chats header to start a new conversation */}
       <SidebarGroupAction title="New Conversation" render={<Link href="/chat" />}>
