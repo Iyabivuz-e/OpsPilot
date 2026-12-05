@@ -7,9 +7,9 @@ class RefundResponse(BaseModel):
     pass
 
 
-router = APIRouter(prefix="/api/v1/refunds")
+router = APIRouter(prefix="/api/v1/refunds/customer")
 
-
+# get all refunds foa a customer
 @router.get("/{customer_id}", response_model=RefundResponse)
 async def get_refunds(customer_id: str) -> RefundResponse:
     return await get_refunds_for_customer(customer_id=customer_id)

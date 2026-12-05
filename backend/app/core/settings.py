@@ -1,9 +1,18 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import SecretStr, EmailStr, PostgresDsn
+from pathlib import Path
+
+# Env file
+PATH_ROOT = Path(__file__).resolve().parents[3]
+ENV_FILE = PATH_ROOT / ".env"
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=ENV_FILE, 
+        env_file_encoding="utf-8",
+        extra="ignore"
+    )
     APP_NAME: str = "OpsPilot"
     ADMIN_EMAIL: EmailStr = "dio@cortora.it"
     API_KEY: SecretStr = "rubbish here"

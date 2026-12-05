@@ -8,7 +8,7 @@ from helpers.build_section import build_sections
 from .chunking.chunk import chunk_sections 
 from .embedding.embedding_worker import embedd_document_task
 from core.settings import settings
-from .embedding.embedding import Embedding
+# from .embedding.embedding import Embedding
 from models.models import DocumentVersion, DocumentStatus
 from uuid import UUID
 
@@ -38,10 +38,11 @@ async def pipeline(file_path: str, document_version_id: UUID, db: AsyncSession) 
             chunks=chunks, 
             db=db
         )
+        
         # Update the document version status to ACTIVE
         document_version.status = DocumentStatus.ACTIVE.value
-        
         await db.commit()  # Commit the transaction after saving chunks
+        
         return saved_chunks
     
     except Exception as e:

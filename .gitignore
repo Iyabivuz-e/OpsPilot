@@ -10,3 +10,4 @@ public/
 favicon.ico
 agents.md
 claude.md
+docker-compose-override.yml

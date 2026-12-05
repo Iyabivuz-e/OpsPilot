@@ -8,10 +8,10 @@ from uuid import UUID
 from schemas.schema import Order, OrderResponse
 
 
-router = APIRouter(prefix="/api/v1/orders")
+router = APIRouter(prefix="/api/v1/orders/customer")
 
 
-@router.get("/customer/{customer_id}", response_model=list[OrderResponse]) ## response_model=OrderResponse --- removed it for now
+@router.get("/{customer_id}", response_model=list[OrderResponse]) ## response_model=OrderResponse --- removed it for now
 async def handle_get_orders(
     customer_id: UUID,  
     db: AsyncSession = Depends(get_db),

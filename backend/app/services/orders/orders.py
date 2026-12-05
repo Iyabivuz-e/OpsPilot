@@ -26,9 +26,14 @@ async def get_orders(
             Order.customer_id == customer_id
             ).offset(offset).limit(limit)
         
-        orders = await db.execute(stmt)
+        results = await db.execute(stmt)
+        orders = results.scalars().all()
         
-        return orders.scalars().all()
+        if not orders:
+            raise HTTPException(status_code=404, detail="No orders found for the customer")
+        
+        return orders
+    
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -51,10 +56,12 @@ async def get_order_by_id(
         )
         
         order = await db.execute(stmt)
+        order = order.scalar_one_or_none()
 
         if not order:
             raise HTTPException(status_code=404, detail="Order not found")
-
-        return order.scalar_one_or_none()
+        
+        return order
+    
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

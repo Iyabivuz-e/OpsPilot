@@ -4,6 +4,7 @@ from fastapi import HTTPException, Depends
 from models.models import Payment
 from database.db import get_db
 from uuid import UUID
+from sqlalchemy import select
 
 
 # Get all payments for the specified customer
@@ -21,14 +22,18 @@ async def get_customer_payments(
     #     raise HTTPException(status_code=401, detail="Customer not authenticated")
     
     try:
-        payments = db.query(Payment).filter(
+        stmt = select(Payment).where(
             Payment.customer_id == customer_id
-            ).offset(offset).limit(limit).all()
+            ).offset(offset).limit(limit)
+        
+        payments = await db.execute(stmt)
+        payments = payments.scalars().all()
         
         if not payments:
             raise HTTPException(status_code=404, detail="No payments found for this customer")  
-        
+                
         return payments
+    
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -47,14 +52,17 @@ async def get_payment_for_order(
     #     raise HTTPException(status_code=401, detail="Customer not authenticated")
 
     try:
-        order_payment = db.query(Payment).filter(
+        stmt = select(Payment).where(
             Payment.order_id == order_id,
             Payment.customer_id == customer_id
-        ).first()
+        )
+        order_payment = await db.execute(stmt)
+        order_payment = order_payment.scalar_one_or_none()
 
         if not order_payment:
             raise HTTPException(status_code=404, detail="Payment for this order not found")
 
         return order_payment
+    
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
