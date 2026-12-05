@@ -96,10 +96,6 @@ export default function AnalyticsPage() {
       <div className="mx-auto w-full max-w-[1600px] space-y-8 px-4 lg:px-6">
 
         <div className="space-y-2">
-          <p className="text-xs font-medium uppercase tracking-[0.16em] text-primary">
-            Insights
-          </p>
-
           <h1 className="text-2xl font-semibold tracking-tight">
             Analytics
           </h1>

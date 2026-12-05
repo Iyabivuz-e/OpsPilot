@@ -39,11 +39,10 @@ async def generate_answers(
                 
                 # This will help for SSE streaming
                 if token:
-                    yield f"data: {token}\n\n"
+                    yield token
+                    await asyncio.sleep(0) 
                 
-                await asyncio.sleep(0) 
-                
-        yield "data: [DONE]\n\n"
+        # yield "data: [DONE]\n\n"
       
     # If anything happens mid stream -- later we shall return gracefully to the client  
     except asyncio.CancelledError as e:

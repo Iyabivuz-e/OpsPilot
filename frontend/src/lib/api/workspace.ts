@@ -8,11 +8,35 @@ export type CaseRecord = {
   assigned_user_email: string | null
 }
 
+// export type CasesResponse = {
+//   total: number
+//   assigned: number
+//   unassigned: number
+//   items: CaseRecord[]
+// }
+
 export type CasesResponse = {
-  total: number
-  assigned: number
-  unassigned: number
-  items: CaseRecord[]
+  id: string
+  case_number: string
+
+  customer_id: string | null
+  order_id: string | null
+
+  title: string
+  description: string
+  summary: string | null
+
+  category: string
+  status: string
+  priority: string
+
+  resolution: string | null
+
+  assigned_user_id: string | null
+
+  created_at: string
+  updated_at: string
+  closed_at: string | null
 }
 
 export type StatusCount = {
@@ -84,4 +108,11 @@ export async function createConversation() {
   }>("/api/v1/chat/")
 
   return data.conversation
+}
+export async function getConversationMessages(conversationId: string) {
+  const { data } = await api.get(
+    `/api/v1/chat/conversations/${encodeURIComponent(conversationId)}/messages`
+  )
+
+  return data
 }

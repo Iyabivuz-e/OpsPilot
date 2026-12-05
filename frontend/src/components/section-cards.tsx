@@ -15,7 +15,8 @@ import {
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Button } from "@/components/ui/button"
-import { getDashboardSummary } from "@/lib/api/dashboard"
+import { getAnalytics } from "@/lib/api/workspace"
+import { calculateDashboardMetrics } from "@/lib/dashboard-metrics"
 
 function MetricCard({
   label,
@@ -58,10 +59,12 @@ function MetricCard({
 
 export function SectionCards() {
   const { data, isPending, isError, refetch, isFetching } = useQuery({
-    queryKey: ["dashboard", "summary"],
-    queryFn: getDashboardSummary,
+    queryKey: ["analytics", "summary"],
+    queryFn: getAnalytics,
     refetchInterval: 60_000,
   })
+
+  const metrics = data ? calculateDashboardMetrics(data) : null
 
   if (isPending) {
     return (
@@ -100,10 +103,10 @@ export function SectionCards() {
   return (
     <section className="space-y-4 px-4 lg:px-6" aria-label="Operational health">
       <div className="flex flex-wrap items-end justify-between gap-2">
-        <div className="space-y-1">
-          {/* <h2 className="text-lg font-semibold tracking-tight">Operational health</h2> */}
+        {/* <div className="space-y-1">
+          <h2 className="text-lg font-semibold tracking-tight">Operational health</h2>
           <p className="text-sm text-muted-foreground">A live view of activity across your operations.</p>
-        </div>
+        </div> */}
         <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <span className="size-1.5 rounded-full bg-emerald-500" />
           Updates every minute
@@ -113,20 +116,20 @@ export function SectionCards() {
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-4">
         <MetricCard
           label="Active orders"
-          value={data.active_orders}
+          value={metrics?.active_orders ?? 0}
           description="Orders not yet delivered, cancelled or returned"
           icon={Boxes}
         />
         <MetricCard
           label="Pending refunds"
-          value={data.pending_refunds}
+          value={metrics?.pending_refunds ?? 0}
           description="Refund requests awaiting processing or completion"
           icon={Clock3}
-          tone={data.pending_refunds > 0 ? "warning" : "success"}
+          tone={metrics?.pending_refunds ?? 0 > 0 ? "warning" : "success"}
         />
-        <MetricCard
+        {/* <MetricCard
           label="Delivered today"
-          value={data.delivered_today}
+          value={metrics?.delivered_today}
           description="Orders marked as delivered since midnight UTC"
           icon={CheckCircle2}
           tone="success"
@@ -136,10 +139,10 @@ export function SectionCards() {
           value={data.agent_actions_today}
           description="Actions recorded by OpsPilot since midnight UTC"
           icon={Activity}
-        />
+        /> */}
       </div>
 
-      {data.failed_payments > 0 && (
+      {(metrics?.failed_payments ?? 0) > 0 && (
         <div className="flex items-center gap-3 rounded-xl border border-amber-500/25 bg-amber-500/5 px-4 py-3">
           <div className="rounded-lg bg-amber-500/10 p-2 text-amber-600 dark:text-amber-400">
             <AlertTriangle className="size-4" />
@@ -147,7 +150,7 @@ export function SectionCards() {
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium">Payment issues need attention</p>
             <p className="text-xs text-muted-foreground">
-              {data.failed_payments.toLocaleString()} failed or duplicate payment records found.
+              {metrics?.failed_payments.toLocaleString()} failed payment records found.
             </p>
           </div>
           <ArrowUpRight className="size-4 shrink-0 text-muted-foreground" />

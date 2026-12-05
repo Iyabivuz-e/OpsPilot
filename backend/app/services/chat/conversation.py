@@ -67,7 +67,7 @@ async def get_conversations(
 ##### Get a specific conversation by its ID
 async def get_conversation(
     conversation_id: UUID,
-    current_user: UUID = Depends(get_current_user),
+    current_user: Customer = Depends(get_current_user),
     skip: int = 0,
     limit: int = 50,
     db: AsyncSession = Depends(get_db),

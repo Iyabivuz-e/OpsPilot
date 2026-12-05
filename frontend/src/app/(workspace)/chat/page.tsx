@@ -46,9 +46,6 @@ export default function AssistantPage() {
 
         <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
           <div className="space-y-2">
-            <p className="text-xs font-medium uppercase tracking-[0.16em] text-primary">
-              AI Workspace
-            </p>
 
             <h1 className="text-2xl font-semibold tracking-tight">
               Assistant

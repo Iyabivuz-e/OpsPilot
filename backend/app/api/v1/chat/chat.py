@@ -1,3 +1,4 @@
+from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -63,9 +64,6 @@ async def stream_chat_response(
         content=payload.message,
         db=db
     )
-    
-    for message in conversation_history:
-        conversation_history =  {"role": message.role, "content": message.content} 
         
     print(f"Conversation history: {conversation_history}")
     
@@ -165,3 +163,16 @@ async def handle_get_chats(
     #         status_code=404, 
     #         detail="No conversations found for the current user.")
     return await get_conversations(current_user=current_user, db=db)
+
+
+@router.get("/conversations/{conversation_id}/messages")
+async def get_conversation_messages(
+    conversation_id: UUID,
+    current_user: Customer = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    return await get_conversation(
+        conversation_id=conversation_id,
+        current_user=current_user,
+        db=db,
+    )
