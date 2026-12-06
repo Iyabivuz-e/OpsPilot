@@ -1,9 +1,26 @@
-def construct_prompt(retrieved_docs, conversation_history: list[dict[str, str]]):
-    
-    formatted_docs = "\n\n".join(
-        f"Document {i + 1}:\n{doc}"
-        for i, doc in enumerate(retrieved_docs)
-    )
+
+def construct_prompt(
+    query: str,
+    retrieved_docs,
+    conversation_history: list[dict[str, str]],
+):
+    MAX_DOC_CHARS = 10000
+
+    formatted_docs = []
+    remaining_chars = MAX_DOC_CHARS
+
+    for i, doc in enumerate(retrieved_docs):
+        content = doc["content"]
+
+        if remaining_chars <= 0:
+            break
+
+        content = content[:remaining_chars]
+        formatted_docs.append(
+            f"Document {i + 1} ({doc['title']}):\n{content}"
+        )
+
+        remaining_chars -= len(content)
 
     formatted_history = "\n".join(
         f"{msg['role']}: {msg['content']}"
@@ -11,22 +28,24 @@ def construct_prompt(retrieved_docs, conversation_history: list[dict[str, str]])
     )
 
     prompt = f"""
-You are a helpful assistant. Answer the user's question using
-the retrieved documents and relevant conversation history.
+You are a helpful assistant.
 
 Instructions:
-- Use the retrieved documents as your primary source of evidence.
-- If the documents don't contain enough information, say so.
-- Do not invent facts or claim that a document says something it doesn't.
-- Use conversation history to understand follow-up questions.
+- Answer using retrieved documents as your primary source.
+- If information is missing, say so.
+- Never invent facts.
+- Use conversation history for context.
 
 Retrieved Documents:
-{formatted_docs or "No relevant documents were retrieved."}
+{"\n\n".join(formatted_docs) or "No relevant documents."}
 
 Conversation History:
 {formatted_history or "No previous conversation."}
 
-Answer the user's latest question clearly and accurately.
+Latest User Question:
+{query}
+
+Answer clearly and accurately.
 """
 
     return prompt

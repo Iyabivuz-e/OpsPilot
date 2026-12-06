@@ -8,7 +8,10 @@ from rag.prompts.construct_prompt import construct_prompt
 from core.settings import settings
 from groq import AsyncGroq
 import asyncio
+import logging
 
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 embedding_model = Embedding(settings.EMBEDDINGS_MODEL)
 
@@ -20,9 +23,14 @@ async def generate_answers(
     db: AsyncSession,
 ):
     # 1. Retrieve relevant documents
-    retrieve = await hybrid_search(query, embedding_fn=embedding_model, db=db)
+    retrieve = await hybrid_search(
+        query, 
+        embedding_fn=embedding_model,
+        top_k=5,
+        candidates=10,
+        db=db)
     # 2. Construct the prompt
-    prompt = construct_prompt(retrieve, conversation_history)
+    prompt = construct_prompt(query, retrieve, conversation_history)
     # 3. Call the LLM
     
     
@@ -49,5 +57,6 @@ async def generate_answers(
       
     # If anything happens mid stream -- later we shall return gracefully to the client  
     except asyncio.CancelledError as e:
+        logger.exception("AI generation failed")
         raise e
     

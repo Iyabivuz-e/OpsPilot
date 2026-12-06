@@ -18,6 +18,10 @@ from models.models import Conversation
 import json
 from fastapi.encoders import jsonable_encoder
 import asyncio
+import logging
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/v1/chat", tags=["chat"])
 
@@ -108,10 +112,12 @@ async def stream_chat_response(
 
         except asyncio.CancelledError:
             # Client disconnected. Do not mark an incomplete answer as complete.
+            
             await db.rollback()
             raise
 
         except Exception:
+            logger.exception("Chat streaming failed")
             await db.rollback()
             error_payload = {
                 "message": "The assistant could not complete this response."
