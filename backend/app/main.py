@@ -65,18 +65,19 @@ async def app_exception_handler(
 @app.exception_handler(RequestValidationError)
 async def app_exception_handler(
     request: Request,
-    exc: RequestValidationError
+    exc: RequestValidationError,
 ):
+
     return JSONResponse(
         status_code=422,
         content={
             "error": {
                 "code": "VALIDATION_ERROR",
                 "message": "Invalid input",
+                "details": exc.errors(),
             }
-        }
+        },
     )
-    
 
 app.include_router(orders_router)
 app.include_router(payments_router)

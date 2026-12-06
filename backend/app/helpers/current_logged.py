@@ -14,7 +14,7 @@ async def get_current_user(
     Retrieve the currently logged-in user.
     """
     token = authorization.replace("Bearer ", "", 1)
-    print(repr(token))
+    # print(repr(token))
     
     payload = await decode_jwt(token)
     print(f"Decoded JWT payload: {payload}")  # Debugging line

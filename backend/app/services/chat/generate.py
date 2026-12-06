@@ -6,25 +6,28 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from database.db import get_db
 from rag.prompts.construct_prompt import construct_prompt
 from core.settings import settings
-from groq import Groq
+from groq import AsyncGroq
 import asyncio
+
+
+embedding_model = Embedding(settings.EMBEDDINGS_MODEL)
+
+client = AsyncGroq(api_key=settings.LLM_API_KEY.get_secret_value())
 
 async def generate_answers(
     query: str,
     conversation_history: list[dict],
     db: AsyncSession,
 ):
-    embedding_model = Embedding(settings.EMBEDDINGS_MODEL)
     # 1. Retrieve relevant documents
     retrieve = await hybrid_search(query, embedding_fn=embedding_model, db=db)
     # 2. Construct the prompt
     prompt = construct_prompt(retrieve, conversation_history)
     # 3. Call the LLM
     
-    client = Groq(api_key=settings.LLM_API_KEY.get_secret_value())
     
     try:
-        completions = client.chat.completions.create(
+        completions = await client.chat.completions.create(
             messages=[{"role": "user", "content": prompt}],
             model = settings.LLM_MODEL,
             temperature=0.7,
@@ -32,7 +35,7 @@ async def generate_answers(
             stream=True,
         ) 
         
-        for chunk in completions:
+        async for chunk in completions:
             if chunk.choices and chunk.choices[0].delta.content:
                 
                 token = chunk.choices[0].delta.content
@@ -48,5 +51,3 @@ async def generate_answers(
     except asyncio.CancelledError as e:
         raise e
     
-    except Exception as e:
-        yield f"data: [ERROR] {str(e)}\n\n"

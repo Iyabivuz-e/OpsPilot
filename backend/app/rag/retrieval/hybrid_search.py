@@ -1,8 +1,8 @@
+import asyncio
 from sqlalchemy import select, func
 from fastapi import Depends
 from database.db import get_db
 from sqlalchemy.ext.asyncio import AsyncSession
-from schemas.document_schema import Document
 from models.models import Chunk, DocumentModel, DocumentVersion, DocumentStatus
 
 
@@ -42,9 +42,14 @@ async def hybrid_search(
     base = allowed_chunks()
     
     ## Similarity search with embeddings
+    generate_embedding = await asyncio.to_thread(
+            embedding_fn.embed,
+            query,
+        ) 
+        
     vector_hits = (
             base.order_by(
-            Chunk.embedding.cosine_distance(embedding_fn.embed(query)).asc()
+            Chunk.embedding.cosine_distance(generate_embedding).asc()
         ).limit(candidates)
     )
     

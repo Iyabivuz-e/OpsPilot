@@ -4,13 +4,13 @@ from fastapi import Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from database.db import get_db
 from schemas.chat.conversation import ConversationResponse, MessageResponse
-from models.models import Conversation, Message, Customer, ChatStatus
+from models.models import Conversation, Message, Customer, ChatStatus, User
 from uuid import UUID
 from helpers.current_logged import get_current_user
 from sqlalchemy import select
 
 async def create_conversation(
-    user_id: Customer,
+    user_id: User,
     db:AsyncSession = Depends(get_db),
     ) -> ConversationResponse:
     """
@@ -34,7 +34,7 @@ async def create_conversation(
 
 ### Get all conversations for the current user
 async def get_conversations(
-    current_user: Customer,
+    current_user: User,
     skip: int = 0,
     limit: int = 50,
     db: AsyncSession = Depends(get_db),
@@ -67,7 +67,7 @@ async def get_conversations(
 ##### Get a specific conversation by its ID
 async def get_conversation(
     conversation_id: UUID,
-    current_user: Customer = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
     skip: int = 0,
     limit: int = 50,
     db: AsyncSession = Depends(get_db),

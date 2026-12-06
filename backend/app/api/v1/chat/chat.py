@@ -11,7 +11,7 @@ from services.chat.conversation import (
     get_conversation_history,
     save_message
 )
-from models.models import Customer, User
+from models.models import User
 from helpers.current_logged import get_current_user
 from schemas.chat.conversation import ChatRequest
 from models.models import Conversation
@@ -25,7 +25,7 @@ router = APIRouter(prefix="/api/v1/chat", tags=["chat"])
 @router.post("/stream")
 async def stream_chat_response(
     payload: ChatRequest,
-    current_user: Customer = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     """
@@ -55,11 +55,11 @@ async def stream_chat_response(
         
     # Get the history conversation of the current user and save the incoming user message   
     conversation_history = await get_conversation_history(
-        conversation_id=conv.id, 
+        conversation_id=conv.conversation_id, 
         db=db
     )
     await save_message(
-        conversation_id=conv.id,
+        conversation_id=conv.conversation_id,
         role="user",
         content=payload.message,
         db=db
@@ -76,7 +76,7 @@ async def stream_chat_response(
     #     ),
     #     media_type="text/event-stream",
     #     headers={
-    #         "X-Conversation-ID": str(conv.id),
+    #         "X-Conversation-ID": str(conv.conversation_id),
     #     },
     # ),
     async def stream_and_save():
@@ -98,13 +98,13 @@ async def stream_chat_response(
 
             if answer:
                 await save_message(
-                    conversation_id=conv.id,
+                    conversation_id=conv.conversation_id,
                     role="assistant",
                     content=answer,
                     db=db,
                 )
 
-            yield f"event: done\ndata: {json.dumps({'conversation_id': str(conv.id)})}\n\n"
+            yield f"event: done\ndata: {json.dumps({'conversation_id': str(conv.conversation_id)})}\n\n"
 
         except asyncio.CancelledError:
             # Client disconnected. Do not mark an incomplete answer as complete.
@@ -122,7 +122,7 @@ async def stream_chat_response(
         stream_and_save(),
         media_type="text/event-stream",
         headers={
-            "X-Conversation-ID": str(conv.id),
+            "X-Conversation-ID": str(conv.conversation_id),
         },
     )
     
@@ -168,7 +168,7 @@ async def handle_get_chats(
 @router.get("/conversations/{conversation_id}/messages")
 async def get_conversation_messages(
     conversation_id: UUID,
-    current_user: Customer = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     return await get_conversation(
